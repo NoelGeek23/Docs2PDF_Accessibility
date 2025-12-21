@@ -19,6 +19,10 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.utils import ImageReader
 from pypdf import PdfWriter, PdfReader
 
+# Configure pytesseract path if Tesseract is not in PATH
+# Uncomment and set the path if needed:
+# pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+
 
 def detect_file_type(file_path: str) -> str:
     """Detect the type of document based on file extension."""

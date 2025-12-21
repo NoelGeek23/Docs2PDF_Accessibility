@@ -8,7 +8,7 @@ from docs2pdf.converter import convert_to_pdf, load_document
 from docs2pdf.accessibility import enhance_pdf_accessibility
 from docs2pdf.ai_analyzer import analyze_accessibility, AIAnalyzer
 from docs2pdf.interactive import review_suggestions, InteractiveReviewer
-from docs2pdf.pac_runner import run_pac_test, PACRunner
+from docs2pdf.pdfix_validator import run_pac_test, PDFixValidator
 from docs2pdf.validator import validate_pdf_requirements
 from docs2pdf.pdf_ocr import is_scanned_pdf, make_pdf_searchable
 from docs2pdf.models import AccessibilitySuggestion, PACReport
@@ -49,10 +49,15 @@ def convert_to_accessible_pdf(
     """
     # Get API key from parameter or environment
     if not openai_api_key:
-        openai_api_key = os.getenv("OPENAI_API_KEY")
+        try:
+            from docs2pdf.env_config import get_openai_api_key
+            openai_api_key = get_openai_api_key()
+        except ImportError:
+            openai_api_key = os.getenv("OPENAI_API_KEY")
+        
         if not openai_api_key:
             raise ValueError(
-                "OpenAI API key required. Provide via parameter or OPENAI_API_KEY environment variable."
+                "OpenAI API key required. Provide via parameter, OPENAI_API_KEY environment variable, or .env file."
             )
     
     # Set default output path
@@ -148,18 +153,18 @@ def convert_to_accessible_pdf(
         for error in validation_result['errors'][:5]:  # Show first 5 errors
             print(f"  - {error.description}")
     
-    # Step 5: Run PAC tests
+    # Step 5: Run PDFix validation tests
     pac_report = None
     if run_pac:
-        print("\nRunning PAC accessibility tests...")
+        print("\nRunning PDFix accessibility validation...")
         try:
-            pac_report = run_pac_test(final_pdf_path, pac_jar_path)
+            pac_report = run_pac_test(final_pdf_path, pac_jar_path)  # Uses PDFix validator
             if pac_report.passed:
-                print("✓ PAC test passed!")
+                print("✓ PDFix validation passed!")
             else:
-                print(f"✗ PAC test found {len(pac_report.errors)} errors and {len(pac_report.warnings)} warnings")
+                print(f"✗ PDFix validation found {len(pac_report.errors)} errors and {len(pac_report.warnings)} warnings")
         except Exception as e:
-            print(f"Warning: Could not run PAC tests: {e}")
+            print(f"Warning: Could not run PDFix validation: {e}")
             pac_report = None
     
     # Prepare summary

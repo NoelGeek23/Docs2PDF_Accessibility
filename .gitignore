@@ -1,10 +1,42 @@
 # Python-generated files
 __pycache__/
-*.py[oc]
-build/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
 dist/
+build/
 wheels/
-*.egg-info
+*.egg
+.eggs/
 
 # Virtual environments
 .venv
+venv/
+ENV/
+env/
+
+# Environment variables (NEVER commit these!)
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project specific
+input/
+output/
+*.log
+temp/
+tmp/
+action-validate-pdf-pdfix-java/
