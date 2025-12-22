@@ -10,7 +10,7 @@ GitHub Codespaces provides a pre-configured development environment where you ca
 4. Click **"Create codespace on main"** (or your preferred branch)
 5. Wait for the Codespace to build (takes 2-3 minutes)
 6. Once ready, set your OpenAI API key (see below)
-7. Run the web interface: `python run_web.py` or `bash start_web.sh`
+7. Run the web interface: `python web/run_web.py` or `bash web/start_web.sh`
 8. Click the port forwarding notification to open the web interface
 
 That's it! You can now upload PDFs and make them accessible.
@@ -51,7 +51,7 @@ Once your Codespace is ready and your API key is set:
 ### Method 1: Using the Startup Script (Recommended)
 
 ```bash
-bash start_web.sh
+bash web/start_web.sh
 ```
 
 This script will:
@@ -62,13 +62,13 @@ This script will:
 ### Method 2: Using Python Directly
 
 ```bash
-python run_web.py
+python web/run_web.py
 ```
 
 ### Method 3: Using Flask Directly
 
 ```bash
-python app.py
+python web/app.py
 ```
 
 ## Accessing the Web Interface
@@ -110,57 +110,7 @@ You can also manually forward the port:
 
 ## Troubleshooting
 
-### "OPENAI_API_KEY not set" Warning
-
-**Solution**: Set your API key using GitHub Secrets (see above) or export it manually.
-
-### Port 5000 Not Forwarding
-
-**Solution**: 
-- Check that the Flask app is running: `python run_web.py`
-- Manually forward the port: Go to **Ports** tab → Right-click port 5000 → **Port Visibility** → **Public**
-
-### "Tesseract not found" Warning
-
-**Solution**: Tesseract is pre-installed in the Docker image. If you see this warning, try:
-```bash
-which tesseract
-tesseract --version
-```
-
-If it's not found, the post-create script will show instructions.
-
-### "Java not found" Warning
-
-**Solution**: Java is pre-installed in the Docker image. Verify with:
-```bash
-java -version
-echo $JAVA_HOME
-```
-
-### "PDFix validator JAR not found" Warning
-
-**Solution**: The JAR file should be included in the repository. If missing:
-1. Check if `validate-pdf-*.jar` exists in the project root
-2. If not, download it from the [PDFix repository](https://github.com/pdfix/action-validate-pdf-pdfix-java)
-3. Place it in the project root
-
-### Web Interface Not Loading
-
-**Solution**:
-1. Verify the Flask app is running: Check terminal output
-2. Check port forwarding: Look for port 5000 in the **Ports** tab
-3. Try accessing via the forwarded URL directly
-4. Check for errors in the terminal
-
-### "No suggestions found"
-
-**Possible causes**:
-- PDF-to-image conversion failed (missing poppler)
-- OpenAI API error (check API key and quota)
-- Document already well-structured
-
-**Solution**: Check the debug information in the response. The system will show detailed diagnostics.
+See the main README for troubleshooting tips.
 
 ## Environment Variables
 
@@ -175,33 +125,9 @@ The following environment variables are available:
 | `PORT` | No | `5000` | Port for web interface |
 | `FLASK_DEBUG` | No | `False` | Enable Flask debug mode |
 
-## File Persistence
-
-Files uploaded and processed in Codespaces are stored in the container. To persist files:
-
-1. **Download processed PDFs**: Use the download button in the web interface
-2. **Use Git**: Commit and push files you want to keep
-3. **Export from Codespace**: Use the file explorer to download files
-
-## Stopping the Web Server
-
-Press `Ctrl+C` in the terminal where the Flask app is running.
-
 ## Additional Resources
 
 - [GitHub Codespaces Documentation](https://docs.github.com/en/codespaces)
 - [OpenAI API Documentation](https://platform.openai.com/docs)
 - [PDFix PDF Accessibility Validator](https://github.com/pdfix/action-validate-pdf-pdfix-java)
-
-## Getting Help
-
-If you encounter issues:
-
-1. Check the terminal output for error messages
-2. Review the troubleshooting section above
-3. Check the [main README](README.md) for general documentation
-4. Open an issue on GitHub with:
-   - Error messages
-   - Steps to reproduce
-   - Codespace environment details
 

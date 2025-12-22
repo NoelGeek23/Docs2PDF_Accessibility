@@ -35,11 +35,18 @@ echo "  Debug mode: $FLASK_DEBUG"
 echo "  OpenAI API Key: ${OPENAI_API_KEY:0:10}..." # Show first 10 chars only
 echo ""
 
-# Check if we're in the right directory
-if [ ! -f "app.py" ]; then
-    echo "Error: app.py not found. Are you in the project root?"
+# Change to web directory or use absolute path
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
+
+# Check if we're in the right directory structure
+if [ ! -f "$SCRIPT_DIR/app.py" ]; then
+    echo "Error: app.py not found in web/ directory"
     exit 1
 fi
+
+# Change to project root for proper imports
+cd "$PROJECT_ROOT"
 
 echo "Starting Flask web server..."
 echo "The web interface will be available at: http://localhost:$PORT"
@@ -49,5 +56,5 @@ echo "Press Ctrl+C to stop the server"
 echo ""
 
 # Start the Flask app
-python run_web.py
+python web/run_web.py
 

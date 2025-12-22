@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir -e .
 
 # Copy application code
 COPY docs2pdf/ ./docs2pdf/
-COPY *.py ./
+COPY web/ ./web/
 
 # Copy PDFix validator jar (must exist in build context)
 COPY validate-pdf-*.jar ./

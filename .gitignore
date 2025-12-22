@@ -40,3 +40,14 @@ output/
 temp/
 tmp/
 action-validate-pdf-pdfix-java/
+
+# Build artifacts
+docs2pdf.egg-info/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Lock files (optional - uncomment if not using uv)
+# uv.lock

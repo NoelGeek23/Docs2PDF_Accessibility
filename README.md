@@ -11,11 +11,11 @@ Convert documents (Word, PowerPoint, images, forms, memos, manuals, etc.) to acc
 1. Click the **"Code"** button above → **"Codespaces"** → **"Create codespace"**
 2. Wait for the Codespace to build (~2-3 minutes)
 3. Set your OpenAI API key: **Settings** → **Secrets** → **Codespaces** → Add `OPENAI_API_KEY`
-4. Run: `python run_web.py` or `bash start_web.sh`
+4. Run: `python web/run_web.py` or `bash web/start_web.sh`
 5. Click the port forwarding notification to open the web interface
 6. Upload your PDF and make it accessible!
 
-📖 **[Full Codespaces Guide →](CODESPACES.md)**
+📖 **[Full Codespaces Guide →](docs/CODESPACES.md)**
 
 ## Features
 
@@ -45,11 +45,11 @@ Convert documents (Word, PowerPoint, images, forms, memos, manuals, etc.) to acc
 
 ### Option 1: GitHub Codespaces (Recommended - No Installation)
 
-See the [Quick Start](#-quick-start-run-in-github-codespaces) section above or the [full Codespaces guide](CODESPACES.md).
+See the [Quick Start](#-quick-start-run-in-github-codespaces) section above or the [full Codespaces guide](docs/CODESPACES.md).
 
 ### Option 2: Local Installation
 
-See the [full installation guide](All_readme/README.md#installation) for detailed instructions.
+See the [full installation guide](docs/README_FULL.md#installation) for detailed instructions.
 
 **Quick install:**
 ```bash
@@ -85,13 +85,13 @@ See [`.env.example`](.env.example) for all available options.
 
 **In Codespaces:**
 ```bash
-python run_web.py
+python web/run_web.py
 # Then click the port forwarding notification
 ```
 
 **Local:**
 ```bash
-python run_web.py
+python web/run_web.py
 # Open http://localhost:5000
 ```
 
@@ -110,14 +110,29 @@ print(f"Created: {result['output_path']}")
 print(f"Applied {len(result['accepted_suggestions'])} suggestions")
 ```
 
-See the [full documentation](All_readme/README.md) for more examples.
+See the [full documentation](docs/README_FULL.md) for more examples.
 
 ## Documentation
 
-- **[Full README](All_readme/README.md)** - Complete documentation
-- **[Codespaces Guide](CODESPACES.md)** - Running in GitHub Codespaces
-- **[Docker Guide](All_readme/README_DOCKER.md)** - Docker setup
-- **[Environment Setup](ENV_SETUP.md)** - Environment configuration
+- **[Full README](docs/README_FULL.md)** - Complete documentation
+- **[Codespaces Guide](docs/CODESPACES.md)** - Running in GitHub Codespaces
+- **[Docker Guide](docs/README_DOCKER.md)** - Docker setup
+- **[Environment Setup](docs/ENV_SETUP.md)** - Environment configuration
+
+## Project Structure
+
+```
+docs2pdf/
+├── docs/              # Documentation
+├── web/               # Web application (Flask)
+│   ├── app.py        # Main Flask app
+│   ├── run_web.py    # Web server startup script
+│   └── templates/    # HTML templates
+├── scripts/           # Setup and utility scripts
+├── examples/          # Example usage scripts
+├── tests/             # Test files
+└── docs2pdf/          # Core library package
+```
 
 ## Supported Formats
 
@@ -143,7 +158,6 @@ Contributions welcome! Please open an issue or submit a pull request.
 
 ## Support
 
-- 📖 [Documentation](All_readme/README.md)
+- 📖 [Documentation](docs/README_FULL.md)
 - 🐛 [Report Issues](https://github.com/yourusername/docs2pdf/issues)
 - 💬 [Discussions](https://github.com/yourusername/docs2pdf/discussions)
-

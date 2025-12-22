@@ -19,7 +19,7 @@ from docs2pdf.pdf_ocr import is_scanned_pdf, make_pdf_searchable
 from docs2pdf.validator import validate_pdf_requirements
 from pdf2image import convert_from_path
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder='templates')
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-secret-key-change-in-production')
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100 MB max file size
 app.config['UPLOAD_FOLDER'] = Path(tempfile.gettempdir()) / 'docs2pdf_uploads'
