@@ -9,6 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
     default-jdk \
+    poppler-utils \
     curl \
     unzip \
     && rm -rf /var/lib/apt/lists/*
@@ -36,6 +37,9 @@ COPY validate-pdf-*.jar ./
 
 # Create directory for input/output files
 RUN mkdir -p /app/input /app/output
+
+# Expose port for web interface
+EXPOSE 5000
 
 # Default command (can be overridden)
 CMD ["python", "-c", "from docs2pdf import convert_to_accessible_pdf; print('Docs2PDF is ready! Use: docker-compose run --rm docs2pdf <command>')"]
