@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Suggestions - Docs2PDF</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+            grid-column: 1 / -1;
+        }
+
+        .preview-section {
+            position: relative;
+        }
+
+        .preview-image-container {
+            position: relative;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: auto;
+            background: #f5f5f5;
+            max-height: 800px;
+        }
+
+        .preview-image {
+            width: 100%;
+            display: block;
+        }
+
+        .suggestion-marker {
+            position: absolute;
+            border: 3px solid #667eea;
+            background: rgba(102, 126, 234, 0.2);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .suggestion-marker:hover {
+            border-color: #764ba2;
+            background: rgba(118, 75, 162, 0.3);
+            z-index: 20;
+        }
+
+        .suggestion-marker.accepted {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.3);
+        }
+
+        .suggestion-marker.rejected {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            opacity: 0.5;
+        }
+
+        .suggestion-marker.active {
+            border-width: 4px;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.3);
+            z-index: 30;
+        }
+
+        .suggestions-panel {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .summary {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .summary-item {
+            margin: 8px 0;
+            font-size: 0.95em;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .suggestions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .suggestion-item {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .suggestion-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .suggestion-item.active {
+            border-color: #667eea;
+            background: #f0f2ff;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .suggestion-item.accepted {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .suggestion-item.rejected {
+            border-color: #ef4444;
+            background: #fef2f2;
+            opacity: 0.7;
+        }
+
+        .suggestion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .suggestion-type {
+            font-weight: 600;
+            color: #667eea;
+            text-transform: uppercase;
+            font-size: 0.85em;
+        }
+
+        .suggestion-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 4px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-accept {
+            background: #22c55e;
+            color: white;
+        }
+
+        .btn-accept:hover {
+            background: #16a34a;
+        }
+
+        .btn-reject {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-reject:hover {
+            background: #dc2626;
+        }
+
+        .suggestion-content {
+            font-size: 0.9em;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .suggestion-details {
+            font-size: 0.85em;
+            color: #666;
+            margin: 4px 0;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .confidence-high {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .confidence-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .confidence-low {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .success-message {
+            grid-column: 1 / -1;
+            background: #f0fdf4;
+            border: 2px solid #22c55e;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .success-message h2 {
+            color: #22c55e;
+            margin-bottom: 15px;
+        }
+
+        .success-message p {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .success-actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 20px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            border: 2px solid #fcc;
+            border-radius: 8px;
+            padding: 20px;
+            color: #c33;
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Review & Apply Suggestions</h1>
+
+        <div id="loading" class="loading">
+            Loading suggestions...
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+
+        <div id="review-content" style="display: none;">
+            <div class="preview-section">
+                <div class="preview-image-container" id="preview-container">
+                    <img id="preview-image" class="preview-image" alt="PDF Preview">
+                </div>
+            </div>
+
+            <div class="suggestions-panel">
+                <div class="summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Suggestions:</span>
+                        <span id="total-count">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Accepted:</span>
+                        <span id="accepted-count">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Rejected:</span>
+                        <span id="rejected-count">0</span>
+                    </div>
+                </div>
+
+                <div class="suggestions-list" id="suggestions-list">
+                    <!-- Suggestions will be inserted here -->
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="window.location.href='/'">Cancel</button>
+                <button class="btn btn-primary" id="apply-btn" onclick="applySuggestions()">Apply Selected Suggestions</button>
+            </div>
+        </div>
+        
+        <!-- Success message with download option -->
+        <div id="success-message" class="success-message" style="display: none;">
+            <h2>✅ Success!</h2>
+            <p>Successfully applied <span id="applied-count">0</span> suggestions to your PDF.</p>
+            <div class="success-actions">
+                <button class="btn btn-primary" id="download-final-btn" onclick="downloadFinalPDF()">Download Accessible PDF</button>
+                <button class="btn btn-secondary" onclick="window.location.href='/'">Process Another Document</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadId = '{{ upload_id }}';
+        let suggestions = [];
+        let acceptedIds = new Set();
+        let rejectedIds = new Set();
+        let activeSuggestionId = null;
+        let imageScale = 1;
+
+        async function loadSuggestions() {
+            try {
+                const response = await fetch(`/api/suggestions/${uploadId}`);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    throw new Error(data.error || 'Failed to load suggestions');
+                }
+
+                suggestions = data.suggestions || [];
+                document.getElementById('loading').style.display = 'none';
+                
+                if (suggestions.length === 0) {
+                    document.getElementById('error').textContent = 'No suggestions found for this document.';
+                    document.getElementById('error').style.display = 'block';
+                    return;
+                }
+
+                // Load preview image
+                if (data.preview_image) {
+                    const img = document.getElementById('preview-image');
+                    img.src = data.preview_image;
+                    img.onload = () => {
+                        imageScale = img.naturalWidth / img.offsetWidth;
+                        renderSuggestions();
+                        renderMarkers();
+                    };
+                } else {
+                    renderSuggestions();
+                }
+
+                document.getElementById('review-content').style.display = 'grid';
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').textContent = `Error: ${error.message}`;
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function renderSuggestions() {
+            const list = document.getElementById('suggestions-list');
+            list.innerHTML = '';
+
+            suggestions.forEach((suggestion, index) => {
+                const item = document.createElement('div');
+                item.className = 'suggestion-item';
+                item.id = `item-${suggestion.element_id}`;
+                item.onclick = () => highlightSuggestion(suggestion.element_id);
+
+                const isAccepted = acceptedIds.has(suggestion.element_id);
+                const isRejected = rejectedIds.has(suggestion.element_id);
+                if (isAccepted) item.classList.add('accepted');
+                if (isRejected) item.classList.add('rejected');
+
+                const confidenceClass = suggestion.confidence >= 0.8 ? 'confidence-high' : 
+                                       suggestion.confidence >= 0.5 ? 'confidence-medium' : 'confidence-low';
+
+                let details = '';
+                if (suggestion.text) {
+                    details = `<div class="suggestion-details">"${suggestion.text}"</div>`;
+                }
+                if (suggestion.level) {
+                    details += `<div class="suggestion-details">Level: H${suggestion.level}</div>`;
+                }
+                if (suggestion.alt_text) {
+                    details = `<div class="suggestion-details">Alt-text: "${suggestion.alt_text}"</div>`;
+                }
+
+                item.innerHTML = `
+                    <div class="suggestion-header">
+                        <div class="suggestion-type">${suggestion.type.replace('_', ' ')}</div>
+                        <div class="suggestion-buttons">
+                            <button class="btn-small btn-accept" onclick="event.stopPropagation(); acceptSuggestion('${suggestion.element_id}')" ${isAccepted ? 'disabled' : ''}>
+                                ✓ Accept
+                            </button>
+                            <button class="btn-small btn-reject" onclick="event.stopPropagation(); rejectSuggestion('${suggestion.element_id}')" ${isRejected ? 'disabled' : ''}>
+                                ✗ Reject
+                            </button>
+                        </div>
+                    </div>
+                    <div class="suggestion-content">${suggestion.description || 'No description'}</div>
+                    ${details}
+                    <div class="confidence-badge ${confidenceClass}">
+                        ${(suggestion.confidence * 100).toFixed(0)}% confidence
+                    </div>
+                `;
+
+                list.appendChild(item);
+            });
+
+            updateSummary();
+        }
+
+        function renderMarkers() {
+            const container = document.getElementById('preview-container');
+            const img = document.getElementById('preview-image');
+            
+            if (!img.complete || !img.naturalWidth) return;
+            
+            // Clear existing markers
+            document.querySelectorAll('.suggestion-marker').forEach(m => m.remove());
+            
+            const imgRect = img.getBoundingClientRect();
+            const scaleX = imgRect.width / img.naturalWidth;
+            const scaleY = imgRect.height / img.naturalHeight;
+            
+            suggestions.forEach(suggestion => {
+                // Create marker based on position or estimate from text
+                const marker = document.createElement('div');
+                marker.className = 'suggestion-marker';
+                marker.setAttribute('data-id', suggestion.element_id);
+                marker.setAttribute('data-type', suggestion.type);
+                marker.onclick = (e) => {
+                    e.stopPropagation();
+                    highlightSuggestion(suggestion.element_id);
+                };
+                
+                // Try to use position if available
+                if (suggestion.position && suggestion.position.x !== undefined) {
+                    const x = suggestion.position.x * scaleX;
+                    const y = suggestion.position.y * scaleY;
+                    const width = (suggestion.position.width || 200) * scaleX;
+                    const height = (suggestion.position.height || 30) * scaleY;
+                    
+                    marker.style.left = x + 'px';
+                    marker.style.top = y + 'px';
+                    marker.style.width = width + 'px';
+                    marker.style.height = height + 'px';
+                } else {
+                    // Estimate position - place markers at top of image with spacing
+                    const index = suggestions.indexOf(suggestion);
+                    marker.style.left = '50px';
+                    marker.style.top = (50 + index * 80) + 'px';
+                    marker.style.width = '300px';
+                    marker.style.height = '50px';
+                }
+                
+                container.appendChild(marker);
+                updateMarkerState(marker, suggestion.element_id);
+            });
+        }
+        
+        function highlightSuggestion(elementId) {
+            // Remove previous active state
+            if (activeSuggestionId) {
+                document.getElementById(`item-${activeSuggestionId}`).classList.remove('active');
+                const prevMarker = document.querySelector(`.suggestion-marker[data-id="${activeSuggestionId}"]`);
+                if (prevMarker) prevMarker.classList.remove('active');
+            }
+
+            activeSuggestionId = elementId;
+            document.getElementById(`item-${elementId}`).classList.add('active');
+            
+            // Highlight marker
+            const marker = document.querySelector(`.suggestion-marker[data-id="${elementId}"]`);
+            if (marker) {
+                marker.classList.add('active');
+                marker.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+        
+        function updateMarkerState(marker, elementId) {
+            marker.classList.remove('accepted', 'rejected');
+            if (acceptedIds.has(elementId)) {
+                marker.classList.add('accepted');
+            } else if (rejectedIds.has(elementId)) {
+                marker.classList.add('rejected');
+            }
+        }
+
+        function acceptSuggestion(elementId) {
+            rejectedIds.delete(elementId);
+            acceptedIds.add(elementId);
+            updateSuggestionState(elementId);
+            updateSummary();
+        }
+
+        function rejectSuggestion(elementId) {
+            acceptedIds.delete(elementId);
+            rejectedIds.add(elementId);
+            updateSuggestionState(elementId);
+            updateSummary();
+        }
+
+        function updateSuggestionState(elementId) {
+            const item = document.getElementById(`item-${elementId}`);
+            const marker = document.querySelector(`.suggestion-marker[data-id="${elementId}"]`);
+            
+            item.classList.remove('accepted', 'rejected', 'active');
+            if (marker) marker.classList.remove('accepted', 'rejected', 'active');
+            
+            if (acceptedIds.has(elementId)) {
+                item.classList.add('accepted');
+                if (marker) {
+                    marker.classList.add('accepted');
+                    updateMarkerState(marker, elementId);
+                }
+            } else if (rejectedIds.has(elementId)) {
+                item.classList.add('rejected');
+                if (marker) {
+                    marker.classList.add('rejected');
+                    updateMarkerState(marker, elementId);
+                }
+            }
+        }
+
+        function updateSummary() {
+            document.getElementById('total-count').textContent = suggestions.length;
+            document.getElementById('accepted-count').textContent = acceptedIds.size;
+            document.getElementById('rejected-count').textContent = rejectedIds.size;
+            
+            document.getElementById('apply-btn').disabled = acceptedIds.size === 0;
+        }
+
+        async function applySuggestions() {
+            if (acceptedIds.size === 0) {
+                alert('Please accept at least one suggestion to apply.');
+                return;
+            }
+
+            const btn = document.getElementById('apply-btn');
+            btn.disabled = true;
+            btn.textContent = 'Applying...';
+
+            try {
+                const response = await fetch(`/api/apply/${uploadId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accepted_ids: Array.from(acceptedIds) })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    // Show success message and download option
+                    showSuccessMessage(data.applied_count, uploadId, data.validation);
+                } else {
+                    alert('Error: ' + data.error);
+                    btn.disabled = false;
+                    btn.textContent = 'Apply Selected Suggestions';
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = 'Apply Selected Suggestions';
+            }
+        }
+
+        function showSuccessMessage(appliedCount, uploadId, validation) {
+            // Hide review content
+            const reviewContent = document.getElementById('review-content');
+            if (reviewContent) {
+                reviewContent.style.display = 'none';
+            }
+            
+            // Show success message
+            const successMsg = document.getElementById('success-message');
+            const appliedCountEl = document.getElementById('applied-count');
+            if (appliedCountEl) {
+                appliedCountEl.textContent = appliedCount;
+            }
+            successMsg.style.display = 'block';
+            
+            // Store upload ID for download
+            window.finalUploadId = uploadId;
+            
+            // Add validation info if available
+            if (validation) {
+                // Remove any existing validation info
+                const existingValidation = successMsg.querySelector('.validation-info');
+                if (existingValidation) {
+                    existingValidation.remove();
+                }
+                
+                const validationInfo = document.createElement('div');
+                validationInfo.className = 'validation-info';
+                validationInfo.style.marginTop = '20px';
+                validationInfo.style.padding = '15px';
+                validationInfo.style.borderRadius = '8px';
+                validationInfo.style.backgroundColor = validation.passed ? '#f0fdf4' : '#fef2f2';
+                validationInfo.style.color = validation.passed ? '#166534' : '#991b1b';
+                validationInfo.innerHTML = `
+                    <strong>Validation Results:</strong><br>
+                    Status: ${validation.passed ? '✓ Passed' : '✗ Failed'}<br>
+                    ${validation.errors ? `Errors: ${validation.errors}` : ''}
+                `;
+                successMsg.appendChild(validationInfo);
+            }
+        }
+
+        function downloadFinalPDF() {
+            if (window.finalUploadId) {
+                window.location.href = `/download/${window.finalUploadId}`;
+            } else {
+                alert('Error: Upload ID not found');
+            }
+        }
+
+        // Load on page load
+        loadSuggestions();
+    </script>
+</body>
+</html>

@@ -29,7 +29,23 @@ Or run a single command:
 docker-compose run --rm docs2pdf python -c "from docs2pdf import convert_to_accessible_pdf; print('Ready!')"
 ```
 
-### 4. Process documents
+### 4. Run the web interface
+
+Start the web server:
+
+```bash
+docker-compose run --rm -p 5000:5000 docs2pdf python app.py
+```
+
+Or modify `docker-compose.yml` to set the default command, then use:
+
+```bash
+docker-compose up
+```
+
+Access the web interface at `http://localhost:5000`.
+
+### 5. Process documents
 
 Place your input files in the `input/` directory and access output from `output/`:
 
@@ -54,7 +70,9 @@ convert_to_accessible_pdf(
 ls output/
 ```
 
-## Using Docker Directly
+### 6. Process documents via command line
+
+Alternatively, you can process documents directly via command line:
 
 ```bash
 # Build

@@ -14,4 +14,6 @@ dependencies = [
     "pytesseract>=0.3.10",
     "reportlab>=4.0.7",
     "python-dotenv>=1.0.0",  # For .env file support
+    "flask>=3.0.0",  # For web interface
+    "werkzeug>=3.0.0",  # For secure file handling
 ]

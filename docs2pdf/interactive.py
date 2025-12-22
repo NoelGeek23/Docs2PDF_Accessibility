@@ -50,11 +50,24 @@ class InteractiveReviewer:
             List of accepted suggestions (potentially modified)
         """
         if not self.interactive:
-            # Non-interactive mode: auto-accept high-confidence suggestions
+            # Non-interactive mode: auto-accept suggestions above threshold
+            # If threshold is too high and no suggestions meet it, lower it progressively
             accepted = [
                 s for s in suggestions
                 if s.confidence >= auto_accept_confidence_threshold
             ]
+            
+            # If no suggestions meet the threshold, try accepting all with confidence > 0.5
+            if not accepted and suggestions:
+                accepted = [
+                    s for s in suggestions
+                    if s.confidence >= 0.5
+                ]
+            
+            # If still none, accept all suggestions (user can review later)
+            if not accepted and suggestions:
+                accepted = suggestions
+            
             self.decisions = [
                 ReviewDecision(suggestion=s, accepted=True)
                 for s in accepted

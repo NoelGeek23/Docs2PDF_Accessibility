@@ -219,6 +219,50 @@ else:
     print(f"✗ Found {len(pac_report.errors)} errors")
 ```
 
+## Web Interface
+
+Docs2PDF includes a web interface for easy document conversion through a browser.
+
+### Starting the Web Server
+
+```bash
+# Option 1: Using the convenience script
+python run_web.py
+
+# Option 2: Using Flask directly
+python app.py
+
+# Option 3: Using environment variables
+PORT=8080 FLASK_DEBUG=True python app.py
+```
+
+The web interface will be available at `http://localhost:5000` (or the port you specified).
+
+### Using the Web Interface
+
+1. Open your browser and navigate to `http://localhost:5000`
+2. Upload a document (PDF, DOCX, PPTX, or image file)
+3. Optionally add metadata (title, author, language)
+4. Click "Convert to Accessible PDF"
+5. Wait for processing to complete
+6. Download the accessible PDF
+
+The web interface automatically:
+- Converts documents to PDF
+- Runs AI analysis for accessibility improvements
+- Applies high-confidence suggestions automatically
+- Runs PDFix validation
+- Checks accessibility requirements
+- Provides OCR for scanned documents
+
+### Web Interface Features
+
+- **Drag & Drop Upload**: Simply drag files into the upload area
+- **Real-time Progress**: See processing status as your document is converted
+- **Detailed Results**: View validation results, suggestions applied, and accessibility scores
+- **Direct Download**: Download your accessible PDF immediately after processing
+- **Automatic Cleanup**: Temporary files are automatically cleaned up after 24 hours
+
 ## API Reference
 
 ### Main Functions

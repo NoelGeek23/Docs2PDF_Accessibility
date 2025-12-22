@@ -8,7 +8,9 @@ from docs2pdf.converter import convert_to_pdf, load_document
 from docs2pdf.accessibility import enhance_pdf_accessibility
 from docs2pdf.ai_analyzer import analyze_accessibility, AIAnalyzer
 from docs2pdf.interactive import review_suggestions, InteractiveReviewer
-from docs2pdf.pdfix_validator import run_pac_test, PDFixValidator
+from docs2pdf.pdfix_validator import run_pdfix_validation, PDFixValidator
+# For backward compatibility, run_pac_test is an alias for run_pdfix_validation
+run_pac_test = run_pdfix_validation
 from docs2pdf.validator import validate_pdf_requirements
 from docs2pdf.pdf_ocr import is_scanned_pdf, make_pdf_searchable
 from docs2pdf.models import AccessibilitySuggestion, PACReport
@@ -64,15 +66,28 @@ def convert_to_accessible_pdf(
     if output_path is None:
         output_path = str(Path(input_path).with_suffix('.pdf'))
     
-    # Step 1: Convert document to PDF
-    print(f"Converting {input_path} to PDF...")
-    initial_pdf_path = convert_to_pdf(input_path, output_path, use_ocr=use_ocr)
-    print(f"Initial PDF created: {initial_pdf_path}")
+    # Step 1: Convert document to PDF (skip if already PDF)
+    print(f"Processing {input_path}...")
+    input_path_obj = Path(input_path)
+    if input_path_obj.suffix.lower() == '.pdf':
+        # Already a PDF, use it directly
+        initial_pdf_path = input_path
+        print(f"Input is already a PDF: {initial_pdf_path}")
+    else:
+        # Convert to PDF
+        print(f"Converting {input_path} to PDF...")
+        initial_pdf_path = convert_to_pdf(input_path, output_path, use_ocr=use_ocr)
+        print(f"Initial PDF created: {initial_pdf_path}")
     
     # Step 2: Analyze with AI
     print("\nAnalyzing document with AI for accessibility improvements...")
-    suggestions = analyze_accessibility(initial_pdf_path, openai_api_key)
-    print(f"Found {len(suggestions)} accessibility suggestions")
+    try:
+        suggestions = analyze_accessibility(initial_pdf_path, openai_api_key)
+        print(f"Found {len(suggestions)} accessibility suggestions")
+    except Exception as e:
+        print(f"Warning: AI analysis failed: {e}")
+        print("Continuing with basic accessibility enhancements...")
+        suggestions = []
     
     # Step 3: Review suggestions (interactive or automatic)
     if suggestions:
@@ -158,7 +173,7 @@ def convert_to_accessible_pdf(
     if run_pac:
         print("\nRunning PDFix accessibility validation...")
         try:
-            pac_report = run_pac_test(final_pdf_path, pac_jar_path)  # Uses PDFix validator
+            pac_report = run_pdfix_validation(final_pdf_path, pac_jar_path)  # Uses PDFix validator
             if pac_report.passed:
                 print("✓ PDFix validation passed!")
             else:
@@ -236,8 +251,8 @@ def convert_with_step_by_step_api(
         output_path=output_path
     )
     
-    # Step 6: Run PAC test
-    pac_report = run_pac_test(enhanced_pdf_path)
+    # Step 6: Run PDFix validation
+    pac_report = run_pdfix_validation(enhanced_pdf_path)
     
     return {
         "document": doc,
