@@ -324,10 +324,34 @@ class PDFAccessibilityEnhancer:
             output_path = self.pdf_path
         
         # Ensure directory exists
-        os.makedirs(os.path.dirname(output_path) if os.path.dirname(output_path) else '.', exist_ok=True)
+        output_dir = os.path.dirname(output_path) if os.path.dirname(output_path) else '.'
+        os.makedirs(output_dir, exist_ok=True)
         
-        with open(output_path, 'wb') as f:
-            self.writer.write(f)
+        # Write to a temporary file first to avoid corruption
+        import tempfile
+        temp_path = output_path + '.tmp'
+        
+        try:
+            with open(temp_path, 'wb') as f:
+                self.writer.write(f)
+            
+            # Verify the file was written correctly
+            if os.path.getsize(temp_path) == 0:
+                raise ValueError("Generated PDF file is empty")
+            
+            # Move temp file to final location (atomic on most systems)
+            if os.path.exists(output_path):
+                os.remove(output_path)
+            os.rename(temp_path, output_path)
+            
+        except Exception as e:
+            # Clean up temp file on error
+            if os.path.exists(temp_path):
+                try:
+                    os.remove(temp_path)
+                except:
+                    pass
+            raise e
         
         return output_path
 

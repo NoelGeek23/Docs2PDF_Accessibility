@@ -27,13 +27,13 @@ from docs2pdf.models import (
 class AIAnalyzer:
     """Analyze PDFs using OpenAI API for accessibility enhancements."""
     
-    def __init__(self, api_key: str, model: str = "gpt-4-vision-preview"):
+    def __init__(self, api_key: str, model: str = "gpt-4o"):
         """
         Initialize AI analyzer.
         
         Args:
             api_key: OpenAI API key
-            model: OpenAI model to use (default: gpt-4-vision-preview for image analysis)
+            model: OpenAI model to use (default: gpt-4o for vision and text analysis)
         """
         if OpenAI is None:
             raise ImportError("openai package is required for AI analysis")
@@ -61,7 +61,14 @@ class AIAnalyzer:
             
             return image_paths
         except Exception as e:
-            print(f"Warning: Could not convert PDF to images: {e}")
+            error_msg = str(e)
+            # Check if it's a poppler/PDF2Image error
+            if "poppler" in error_msg.lower() or "pdf2image" in error_msg.lower():
+                print(f"Error: PDF-to-image conversion requires poppler. Install poppler: https://pdf2image.readthedocs.io/en/latest/installation.html")
+                print(f"  Windows: Download from https://github.com/oschwartz10612/poppler-windows/releases/")
+                print(f"  Error details: {error_msg}")
+            else:
+                print(f"Warning: Could not convert PDF to images: {error_msg}")
             return []
     
     def _get_pdf_text(self, pdf_path: str) -> str:
@@ -81,9 +88,12 @@ class AIAnalyzer:
         pdf_text = self._get_pdf_text(pdf_path)
         image_paths = self._pdf_to_images(pdf_path)
         
-        # Use first page image for analysis
+        # If images fail, try text-based analysis only
         if not image_paths:
-            return []
+            print("Warning: PDF-to-image conversion failed, attempting text-based analysis only")
+            text_based = self._analyze_from_text_only(pdf_path, pdf_text)
+            # Return text-based suggestions (they will be combined with other methods)
+            return text_based
         
         base64_image = self._encode_image(image_paths[0])
         
@@ -155,9 +165,56 @@ Return a JSON object with the following structure:
             print(f"Error in AI analysis: {e}")
             return []
     
+    def _analyze_from_text_only(self, pdf_path: str, pdf_text: str) -> List[AccessibilitySuggestion]:
+        """Fallback: Analyze document using text only when image conversion fails."""
+        if not pdf_text or len(pdf_text.strip()) < 10:
+            print("Warning: No extractable text found in PDF")
+            return []
+        
+        suggestions = []
+        
+        # Analyze text for headings (simple heuristic-based detection)
+        lines = pdf_text.split('\n')
+        for i, line in enumerate(lines[:50]):  # Analyze first 50 lines
+            line_stripped = line.strip()
+            if not line_stripped:
+                continue
+            
+            # Simple heading detection: short lines, all caps, or lines followed by blank lines
+            is_likely_heading = (
+                len(line_stripped) < 100 and
+                (line_stripped.isupper() or 
+                 (i < len(lines) - 1 and not lines[i+1].strip()) or
+                 line_stripped.endswith(':'))
+            )
+            
+            if is_likely_heading:
+                # Determine heading level (very basic heuristic)
+                level = 1
+                if line_stripped.isupper():
+                    level = 1
+                elif len(line_stripped) < 50:
+                    level = 2
+                else:
+                    level = 3
+                
+                suggestions.append(HeadingSuggestion(
+                    element_id=f"heading_text_{i}",
+                    text=line_stripped,
+                    level=level,
+                    description=f"Text-based heading detection: H{level}",
+                    confidence=0.6  # Lower confidence for text-only
+                ))
+        
+        return suggestions
+    
     def detect_headings(self, pdf_path: str) -> List[HeadingSuggestion]:
         """Detect and classify headings in the document."""
         pdf_text = self._get_pdf_text(pdf_path)
+        
+        if not pdf_text or len(pdf_text.strip()) < 10:
+            print("Warning: No extractable text for heading detection")
+            return []
         
         prompt = f"""Analyze this PDF text and identify all headings. Classify each heading as level 1-6 (H1-H6) based on hierarchy and formatting.
 
@@ -170,9 +227,13 @@ Return JSON with structure:
 }}"""
         
         try:
+            # Use gpt-4o which supports JSON mode
             response = self.client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": prompt}],
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that returns JSON responses."},
+                    {"role": "user", "content": prompt}
+                ],
                 max_tokens=1000,
                 response_format={"type": "json_object"}
             )
@@ -181,18 +242,22 @@ Return JSON with structure:
             suggestions = []
             
             for i, heading in enumerate(result.get("headings", [])):
-                suggestions.append(HeadingSuggestion(
-                    element_id=f"heading_{i}",
-                    text=heading.get("text", ""),
-                    level=heading.get("level", 1),
-                    description=f"Detected as H{heading.get('level', 1)}",
-                    confidence=0.85
-                ))
+                heading_text = heading.get("text", "").strip()
+                if heading_text:  # Only add non-empty headings
+                    suggestions.append(HeadingSuggestion(
+                        element_id=f"heading_{i}",
+                        text=heading_text,
+                        level=heading.get("level", 1),
+                        description=f"Detected as H{heading.get('level', 1)}",
+                        confidence=0.85
+                    ))
             
             return suggestions
             
         except Exception as e:
             print(f"Error in heading detection: {e}")
+            import traceback
+            traceback.print_exc()
             return []
     
     def detect_table_boundaries(self, pdf_path: str) -> List[TableSuggestion]:
@@ -325,9 +390,13 @@ Return JSON with suggested reading order:
 }}"""
         
         try:
+            # Use gpt-4o which supports JSON mode
             response = self.client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": prompt}],
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that returns JSON responses."},
+                    {"role": "user", "content": prompt}
+                ],
                 max_tokens=1000,
                 response_format={"type": "json_object"}
             )
@@ -371,9 +440,13 @@ Provide a detailed explanation in JSON format:
 }}"""
         
         try:
+            # Use gpt-4o which supports JSON mode
             response = self.client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": prompt}],
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": "You are a helpful assistant that returns JSON responses."},
+                    {"role": "user", "content": prompt}
+                ],
                 max_tokens=500,
                 response_format={"type": "json_object"}
             )
@@ -414,26 +487,69 @@ def analyze_accessibility(pdf_path: str, api_key: str) -> List[AccessibilitySugg
     Returns:
         List of accessibility suggestions
     """
+    print(f"Starting accessibility analysis for: {pdf_path}")
     analyzer = AIAnalyzer(api_key)
     
     suggestions = []
     
     # Document structure inference
-    suggestions.extend(analyzer.analyze_document_structure(pdf_path))
+    print("Analyzing document structure...")
+    try:
+        structure_suggestions = analyzer.analyze_document_structure(pdf_path)
+        print(f"  Structure analysis: {len(structure_suggestions)} suggestions")
+        suggestions.extend(structure_suggestions)
+    except Exception as e:
+        print(f"  Structure analysis failed: {e}")
+        import traceback
+        traceback.print_exc()
     
     # Heading detection
-    suggestions.extend(analyzer.detect_headings(pdf_path))
+    print("Detecting headings...")
+    try:
+        heading_suggestions = analyzer.detect_headings(pdf_path)
+        print(f"  Heading detection: {len(heading_suggestions)} suggestions")
+        suggestions.extend(heading_suggestions)
+    except Exception as e:
+        print(f"  Heading detection failed: {e}")
+        import traceback
+        traceback.print_exc()
     
     # Table boundary detection
-    suggestions.extend(analyzer.detect_table_boundaries(pdf_path))
+    print("Detecting tables...")
+    try:
+        table_suggestions = analyzer.detect_table_boundaries(pdf_path)
+        print(f"  Table detection: {len(table_suggestions)} suggestions")
+        suggestions.extend(table_suggestions)
+    except Exception as e:
+        print(f"  Table detection failed: {e}")
+        import traceback
+        traceback.print_exc()
     
     # Alt-text suggestions
-    suggestions.extend(analyzer.suggest_alt_text(pdf_path))
+    print("Suggesting alt-text...")
+    try:
+        alt_text_suggestions = analyzer.suggest_alt_text(pdf_path)
+        print(f"  Alt-text suggestions: {len(alt_text_suggestions)} suggestions")
+        suggestions.extend(alt_text_suggestions)
+    except Exception as e:
+        print(f"  Alt-text suggestion failed: {e}")
+        import traceback
+        traceback.print_exc()
     
     # Reading order suggestion
-    reading_order = analyzer.suggest_reading_order(pdf_path)
-    if reading_order.suggested_order:
-        suggestions.append(reading_order)
+    print("Suggesting reading order...")
+    try:
+        reading_order = analyzer.suggest_reading_order(pdf_path)
+        if reading_order.suggested_order:
+            print(f"  Reading order: 1 suggestion")
+            suggestions.append(reading_order)
+        else:
+            print(f"  Reading order: no changes needed")
+    except Exception as e:
+        print(f"  Reading order suggestion failed: {e}")
+        import traceback
+        traceback.print_exc()
     
+    print(f"Total suggestions found: {len(suggestions)}")
     return suggestions
 

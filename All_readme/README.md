@@ -32,14 +32,14 @@ Convert documents (Word, PowerPoint, images, forms, memos, manuals, etc.) to acc
   - Document title ✓
   - Bookmarks for large documents ✓
 - **Interactive Review**: Review and modify AI suggestions before applying
-- **Automated Testing**: Run PAC (PDF Accessibility Checker) tests automatically
+- **Automated Testing**: Run PDFix PDF Accessibility Validator tests automatically
 
 ## Installation
 
 ### Prerequisites
 
 1. **Python 3.12+**
-2. **Java Runtime** (for PAC testing):
+2. **Java Runtime** (for PDFix validator):
    - Download and install Java JDK or JRE
    - Verify installation: `java -version`
 
@@ -48,10 +48,11 @@ Convert documents (Word, PowerPoint, images, forms, memos, manuals, etc.) to acc
    - macOS: `brew install tesseract`
    - Linux: `sudo apt-get install tesseract-ocr`
 
-4. **PAC (PDF Accessibility Checker)**:
-   - Download from [pac.pdf-accessibility.org](https://pac.pdf-accessibility.org/)
-   - Extract `pac.jar` to a location on your system
-   - Note the path for use with the library
+4. **PDFix PDF Accessibility Validator**:
+   - Repository: [github.com/pdfix/action-validate-pdf-pdfix-java](https://github.com/pdfix/action-validate-pdf-pdfix-java)
+   - Build from source or download pre-built jar
+   - Place the jar file in project root or specify the path
+   - Used for validating PDF accessibility compliance
 
 ### Install the Package
 
@@ -67,7 +68,23 @@ pip install pypdf python-docx python-pptx Pillow pdf2image openai pytesseract re
 
 ## Configuration
 
-### OpenAI API Key
+### Environment Variables
+
+**Option 1: Using .env file (Recommended)**
+
+1. Copy the example file:
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Edit `.env` and add your OpenAI API key:
+   ```
+   OPENAI_API_KEY=your-api-key-here
+   ```
+
+3. The library will automatically load variables from `.env`
+
+**Option 2: Environment Variables**
 
 Set your OpenAI API key as an environment variable:
 
@@ -82,7 +99,15 @@ set OPENAI_API_KEY=your-api-key-here
 export OPENAI_API_KEY="your-api-key-here"
 ```
 
+**Option 3: Pass directly**
+
 Or pass it directly to the function (see usage examples below).
+
+**Available Environment Variables:**
+- `OPENAI_API_KEY` (required) - OpenAI API key
+- `TESSERACT_CMD` (optional) - Path to Tesseract executable
+- `PDFIX_VALIDATOR_JAR_PATH` (optional) - Path to PDFix validator jar
+- `LOG_LEVEL` (optional) - Logging level (DEBUG, INFO, WARNING, ERROR)
 
 ## Usage
 
@@ -97,7 +122,7 @@ result = convert_to_accessible_pdf(
     output_path="document_accessible.pdf",
     openai_api_key="your-api-key-here",
     interactive=True,  # Review suggestions interactively
-    run_pac=True,      # Run PAC tests automatically
+    run_pac=True,      # Run PDFix validation automatically
 )
 
 print(f"Output PDF: {result['output_path']}")
@@ -132,16 +157,16 @@ result = convert_with_step_by_step_api(
 print(f"Document type: {result['document']['type']}")
 print(f"PDF created: {result['pdf_path']}")
 print(f"AI suggestions: {len(result['suggestions'])}")
-print(f"PAC test passed: {result['pac_report'].passed}")
+print(f"PDFix validation passed: {result['pac_report'].passed}")
 ```
 
-### With PAC Custom Path
+### With PDFix Validator Custom Path
 
 ```python
 result = convert_to_accessible_pdf(
     input_path="document.docx",
     openai_api_key="your-api-key-here",
-    pac_jar_path="C:/path/to/pac.jar",  # Specify PAC jar path
+    pac_jar_path="C:/path/to/validate-pdf-0.6.3.jar",  # Specify PDFix validator jar path
 )
 ```
 
@@ -167,7 +192,7 @@ You can also use individual components separately:
 from docs2pdf.converter import convert_to_pdf
 from docs2pdf.ai_analyzer import analyze_accessibility, AIAnalyzer
 from docs2pdf.accessibility import enhance_pdf_accessibility
-from docs2pdf.pac_runner import run_pac_test
+from docs2pdf.pdfix_validator import run_pdfix_validation
 from docs2pdf.interactive import review_suggestions
 
 # 1. Convert document to PDF
@@ -186,13 +211,57 @@ enhanced_path = enhance_pdf_accessibility(
     output_path="enhanced.pdf"
 )
 
-# 5. Test with PAC
-pac_report = run_pac_test(enhanced_path)
+# 5. Test with PDFix validator
+pac_report = run_pdfix_validation(enhanced_path)
 if pac_report.passed:
     print("✓ PDF is accessible!")
 else:
     print(f"✗ Found {len(pac_report.errors)} errors")
 ```
+
+## Web Interface
+
+Docs2PDF includes a web interface for easy document conversion through a browser.
+
+### Starting the Web Server
+
+```bash
+# Option 1: Using the convenience script
+python run_web.py
+
+# Option 2: Using Flask directly
+python app.py
+
+# Option 3: Using environment variables
+PORT=8080 FLASK_DEBUG=True python app.py
+```
+
+The web interface will be available at `http://localhost:5000` (or the port you specified).
+
+### Using the Web Interface
+
+1. Open your browser and navigate to `http://localhost:5000`
+2. Upload a document (PDF, DOCX, PPTX, or image file)
+3. Optionally add metadata (title, author, language)
+4. Click "Convert to Accessible PDF"
+5. Wait for processing to complete
+6. Download the accessible PDF
+
+The web interface automatically:
+- Converts documents to PDF
+- Runs AI analysis for accessibility improvements
+- Applies high-confidence suggestions automatically
+- Runs PDFix validation
+- Checks accessibility requirements
+- Provides OCR for scanned documents
+
+### Web Interface Features
+
+- **Drag & Drop Upload**: Simply drag files into the upload area
+- **Real-time Progress**: See processing status as your document is converted
+- **Detailed Results**: View validation results, suggestions applied, and accessibility scores
+- **Direct Download**: Download your accessible PDF immediately after processing
+- **Automatic Cleanup**: Temporary files are automatically cleaned up after 24 hours
 
 ## API Reference
 
@@ -207,8 +276,8 @@ Convert a document to an accessible PDF.
 - `output_path` (str, optional): Output PDF path (defaults to input path with .pdf extension)
 - `openai_api_key` (str, optional): OpenAI API key (can also use OPENAI_API_KEY env var)
 - `interactive` (bool): Review suggestions interactively (default: True)
-- `run_pac` (bool): Run PAC tests after conversion (default: True)
-- `pac_jar_path` (str, optional): Path to PAC jar file
+- `run_pac` (bool): Run PDFix validation after conversion (default: True)
+- `pac_jar_path` (str, optional): Path to PDFix validator jar file (parameter name kept for compatibility)
 - `metadata` (dict, optional): PDF metadata (title, author, language)
 - `use_ocr` (bool): Use OCR for images (default: True)
 - `auto_accept_confidence_threshold` (float): Confidence threshold for auto-acceptance (default: 0.9)
@@ -226,8 +295,8 @@ Step-by-step conversion API for more control.
 - `TableSuggestion`: Table boundary and structure
 - `AltTextSuggestion`: Alt-text for images
 - `ReadingOrderSuggestion`: Reading order changes
-- `AccessibilityIssue`: Issues found by PAC/AI
-- `PACReport`: PAC test results
+- `AccessibilityIssue`: Issues found by PDFix validator/AI
+- `PACReport`: PDFix validation results (model name kept for compatibility)
 
 ## Supported File Formats
 
@@ -246,7 +315,7 @@ Step-by-step conversion API for more control.
 2. **AI Analysis**: Use OpenAI API to analyze document structure and identify accessibility improvements
 3. **Interactive Review**: Review AI suggestions (if interactive mode enabled)
 4. **PDF Enhancement**: Apply accepted suggestions to add tags, structure, alt-text, etc.
-5. **PAC Testing**: Automatically test the PDF with PAC (PDF Accessibility Checker)
+5. **PDFix Validation**: Automatically test the PDF with PDFix PDF Accessibility Validator
 
 ## AI Features
 
@@ -276,10 +345,11 @@ If you get an error about Java not being found:
 - Ensure `java` is in your PATH
 - Verify with: `java -version`
 
-### PAC Jar Not Found
-- Download PAC from [pac.pdf-accessibility.org](https://pac.pdf-accessibility.org/)
+### PDFix Validator Jar Not Found
+- Build PDFix validator from [github.com/pdfix/action-validate-pdf-pdfix-java](https://github.com/pdfix/action-validate-pdf-pdfix-java)
+- Run `python setup_pdfix_validator.py` to help locate the jar file
 - Specify the path using `pac_jar_path` parameter
-- Or place `pac.jar` in a common location (home directory, project root)
+- Or place the jar file in project root (it will be auto-detected)
 
 ### OCR Not Working
 - Install Tesseract OCR
@@ -309,7 +379,7 @@ This tool is designed to meet strict accessibility requirements for batch proces
 ## Limitations
 
 - PDF accessibility tagging is complex - this library provides a foundation but may not handle all edge cases
-- PAC output parsing is basic - may need adjustment based on PAC version
+- PDFix validator output parsing handles duplicate MCID detection
 - Some complex Office documents may require additional conversion tools
 - AI suggestions require manual review for accuracy (can be automated with confidence thresholds)
 - OCR quality depends on input image quality
@@ -325,7 +395,7 @@ Contributions are welcome! Please feel free to submit issues or pull requests.
 
 ## References
 
-- [PAC - PDF Accessibility Checker](https://pac.pdf-accessibility.org/)
+- [PDFix PDF Accessibility Validator](https://github.com/pdfix/action-validate-pdf-pdfix-java)
 - [PDF/UA Standard](https://www.pdfa.org/pdf-ua-iso-14289/)
 - [WCAG 2.1 Guidelines](https://www.w3.org/WAI/WCAG21/quickref/)
 - [OpenAI API Documentation](https://platform.openai.com/docs)

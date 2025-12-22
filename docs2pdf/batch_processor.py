@@ -28,7 +28,7 @@ class BatchProcessor:
         
         Args:
             openai_api_key: OpenAI API key
-            pac_jar_path: Path to PAC jar file
+            pac_jar_path: Path to PDFix validator jar file
             output_dir: Directory for output files (defaults to input directory)
             max_workers: Maximum number of parallel workers
         """
@@ -231,7 +231,7 @@ def process_batch(
         output_dir: Output directory for processed files
         interactive: Whether to interactively review (default: False for batch)
         run_pac: Whether to run PAC tests (default: True)
-        pac_jar_path: Path to PAC jar file
+        pac_jar_path: Path to PDFix validator jar file
     
     Returns:
         Dictionary with batch processing results

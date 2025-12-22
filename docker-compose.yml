@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  docs2pdf:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: docs2pdf
+    volumes:
+      # Mount input and output directories
+      - ./input:/app/input:ro
+      - ./output:/app/output
+      # Mount .env file for environment variables (optional)
+      - ./.env:/app/.env:ro
+    environment:
+      # Load environment variables from .env file or system
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TESSERACT_CMD=${TESSERACT_CMD:-/usr/bin/tesseract}
+      - PDFIX_VALIDATOR_JAR_PATH=${PDFIX_VALIDATOR_JAR_PATH:-validate-pdf-0.6.3.jar}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    working_dir: /app
+    # Keep container running for interactive use
+    stdin_open: true
+    tty: true

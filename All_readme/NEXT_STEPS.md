@@ -25,8 +25,33 @@ This will install all required dependencies from `pyproject.toml`:
 - **Linux**: `sudo apt-get install tesseract-ocr`
 
 Verify installation:
-```bash
+
+**Windows CMD:**
+```cmd
 tesseract --version
+```
+
+
+
+**If you get "not recognized" error, use the helper script:**
+```cmd
+python setup_tesseract.py
+```
+This will automatically find Tesseract and configure it for you.
+
+**Or manually configure using one of these methods:**
+
+**Option 1: Set environment variable (recommended)**
+```cmd
+setx TESSERACT_CMD "C:\Program Files\Tesseract-OCR\tesseract.exe"
+```
+(Then restart your terminal/Python)
+
+**Option 2: Configure in code**
+Add this at the start of your scripts:
+```python
+from docs2pdf.config import set_tesseract_path
+set_tesseract_path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 ```
 
 #### Java Runtime (Required for PAC testing)
@@ -36,10 +61,53 @@ tesseract --version
 java -version
 ```
 
-#### PAC (PDF Accessibility Checker)
-- Download from https://pac.pdf-accessibility.org/
-- Extract `pac.jar` to a known location (e.g., project root or `~/PAC/`)
-- Note the path for use in code
+#### PDFix PDF Accessibility Validator
+- Repository: https://github.com/pdfix/action-validate-pdf-pdfix-java
+- A Java CLI tool for validating PDF accessibility (WCAG, PDF/UA)
+
+**Setup PDFix Validator:**
+
+**Option 1: Build from source (recommended)**
+1. Clone the repository:
+   ```cmd
+   git clone https://github.com/pdfix/action-validate-pdf-pdfix-java
+   cd action-validate-pdf-pdfix-java
+   ```
+2. Follow build instructions in the repository (requires Maven and PDFix SDK)
+3. The compiled jar will be in the `target` directory
+4. Copy the jar file to your project root
+
+**✅ COMPLETED:** 
+
+A pre-built jar file (`validate-pdf-0.6.3.jar`) has been downloaded from the GitHub releases and placed in your project root directory. 
+
+The library will automatically detect and use this jar file when you run PDF accessibility validation. You can now use the library without needing to build from source!
+
+To verify it's working:
+```python
+from docs2pdf import convert_to_accessible_pdf
+
+result = convert_to_accessible_pdf(
+    input_path="your_document.pdf",
+    openai_api_key="your-key",
+    run_pac=True  # This will use the PDFix validator
+)
+```
+
+**Option 2: Use helper script**
+```cmd
+python setup_pdfix_validator.py
+```
+This will help you locate and configure the validator jar file.
+
+**Configure the validator:**
+- Place the jar file (e.g., `validate-pdf-*.jar`) in your project root
+- The library will automatically find it
+- Or specify the path when calling functions:
+  ```python
+  convert_to_accessible_pdf(..., pac_jar_path=r"C:\path\to\validate-pdf-0.6.3.jar")
+  ```
+  (Note: parameter name is `pac_jar_path` for backwards compatibility, but it uses PDFix validator)
 
 ## 2. Set Up OpenAI API Key
 
